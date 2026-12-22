@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Caderno Digital — Cartões & Família</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #0b1220;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 84px; }
+    header {
+      position: sticky; top: 0; z-index: 10;
+      background: rgba(15, 23, 42, 0.92); backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border); padding: 14px 16px;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    h1 { font-size: 1.05rem; margin: 0; }
+    .sub { font-size: 0.78rem; color: var(--muted); }
+    main { max-width: 920px; margin: 0 auto; padding: 14px; display: grid; gap: 14px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px;
+    }
+    .kpi { font-size: 1.35rem; font-weight: 700; margin-top: 4px; }
+    .tabs {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 20;
+      background: var(--card-2); border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: repeat(4, 1fr);
+    }
+    .tabs button {
+      background: none; border: none; color: var(--muted); padding: 12px 6px;
+      font-size: 0.8rem; font-weight: 600; cursor: pointer;
+    }
+    .tabs button.active { color: var(--accent); border-top: 2px solid var(--accent); }
+    label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; }
+    input, select {
+      width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--card-2); color: var(--text); font-size: 0.95rem;
+    }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+    button.btn {
+      background: var(--accent); color: #062033; border: none; border-radius: 8px;
+      padding: 10px 14px; font-weight: 700; cursor: pointer;
+    }
+    button.btn.secondary { background: #334155; color: var(--text); }
+    button.btn.ok { background: var(--ok); color: #052e16; padding: 6px 10px; font-size: 0.78rem; }
+    button.btn.danger { background: var(--danger); color: #fff; padding: 6px 10px; font-size: 0.78rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td { padding: 8px 6px; border-bottom: 1px solid var(--border); text-align: left; }
+    .right { text-align: right; }
+    .warn-txt { color: var(--warn); }
+    .ok-txt { color: var(--ok); }
+    .row-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    .hidden { display: none; }
+    .scroll { overflow-x: auto; }
+    dialog {
+      border: 1px solid var(--border); border-radius: 12px; background: var(--card);
+      color: var(--text); max-width: 400px; width: calc(100% - 28px); padding: 16px;
+    }
+    dialog::backdrop { background: rgba(0, 0, 0, 0.65); }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Caderno Digital</h1>
+      <div class="sub">Nubank (04/10) • Itaú (10/17)</div>
+    </div>
+    <div class="row-actions" style="margin:0;">
+      <button class="btn secondary" onclick="exportBackup()">Backup</button>
+      <label class="btn secondary" style="margin:0; cursor:pointer;">
+        Restaurar <input type="file" accept=".json" onchange="importBackup(event)" hidden />
+      </label>
+    </div>
+  </header>
+
+  <main>
+    <!-- ABA 1: LANÇAMENTOS -->
+    <section id="tab-lancamentos" class="grid-2" style="grid-template-columns: 1fr;">
+      <div class="grid-2">
+        <div class="card"><div class="sub">Saldo Família a Receber (Filtro)</div><div class="kpi" id="kpi-familia">R$ 0,00</div></div>
+        <div class="card"><div class="sub">Meus Gastos & Fixas (Ref.)</div><div class="kpi" id="kpi-pessoal">R$ 0,00</div></div>
+      </div>
+
+      <div class="card">
+        <h2 style="margin:0 0 10px; font-size:1rem;">Registro rápido</h2>
+        <form id="form-lanc" onsubmit="addLancamento(event)">
+          <div class="form-grid">
+            <div><label>Data</label><input type="date" id="f-data" required /></div>
+            <div>
+              <label>Pessoa / Origem</label>
+              <select id="f-pessoa">
+                <option>Fabrício</option><option>Flávio</option><option>Fran</option>
+                <option>Lucas</option><option>Wetl</option><option>Quaresma</option>
+                <option>Eco II</option><option>Eu</option><option>Fixas</option>
+              </select>
+            </div>
+            <div>
+              <label>Cartão / Meio</label>
+              <select id="f-meio">
+                <option>Nubank</option><option>Itaú</option><option>Pix</option><option>Dinheiro</option>
+              </select>
+            </div>
+            <div>
+              <label>Tipo</label>
+              <select id="f-tipo">
+                <option>Compra</option><option>Parcela</option><option>Adiantamento</option><option>Pagamento</option>
+              </select>
+            </div>
+            <div><label>Parcela</label><input type="text" id="f-parcela" placeholder="ex.: 3/5 ou Fix." /></div>
+            <div><label>Valor (R$)</label><input type="number" step="0.01" id="f-valor" required placeholder="0,00" /></div>
+          </div>
+          <div class="row-actions">
+            <button class="btn" type="submit">+ Salvar</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2 style="margin:0 0 10px; font-size:1rem;">Últimos lançamentos</h2>
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr><th>Data</th><th>Fatura</th><th>Pessoa</th><th>Meio</th><th>Tipo</th><th class="right">Valor</th><th></th></tr>
+            </thead>
+            <tbody id="tbl-lanc"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABA 2: ACERTO FAMÍLIA -->
+    <section id="tab-acerto" class="hidden">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+          <h2 style="margin:0; font-size:1rem;">Acerto por pessoa</h2>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <select id="filtro-fatura" onchange="render()">
+              <option value="ALL">Todas as faturas</option>
+            </select>
+            <button class="btn secondary" onclick="copyWhatsApp()">Copiar WhatsApp</button>
+          </div>
+        </div>
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr><th>Pessoa</th><th class="right">Nubank</th><th class="right">Itaú</th><th class="right">Pago/Adiant.</th><th class="right">Saldo</th><th></th></tr>
+            </thead>
+            <tbody id="tbl-acerto"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABA 3: MEUS & FIXAS -->
+    <section id="tab-pessoal" class="hidden">
+      <div class="card">
+        <h2 style="margin:0 0 10px; font-size:1rem;">Meus gastos & fixas (conferência da página 2)</h2>
+        <div class="scroll">
+          <table>
+            <thead><tr><th>Categoria</th><th>Item</th><th class="right">Valor</th></tr></thead>
+            <tbody id="tbl-pessoal"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABA 4: DIVISÕES -->
+    <section id="tab-divisoes" class="hidden">
+      <div class="card">
+        <h2 style="margin:0 0 10px; font-size:1rem;">Divisões / acordos (Ponunu)</h2>
+        <div class="scroll">
+          <table>
+            <thead><tr><th>Descrição</th><th class="right">Total</th><th class="right">Partes</th><th class="right">Anotado</th><th class="right">Exato</th><th>Status</th></tr></thead>
+            <tbody id="tbl-divisoes"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL DE ABATIMENTO RÁPIDO -->
+  <dialog id="dlg-abater">
+    <form method="dialog" onsubmit="confirmAbater(event)">
+      <h3 style="margin:0 0 10px; font-size:1rem;">Abater saldo — <span id="ab-pessoa"></span></h3>
+      <div class="form-grid" style="grid-template-columns: 1fr;">
+        <div><label>Data</label><input type="date" id="ab-data" required /></div>
+        <div>
+          <label>Tipo</label>
+          <select id="ab-tipo">
+            <option>Pagamento</option>
+            <option>Adiantamento</option>
+          </select>
+        </div>
+        <div>
+          <label>Meio</label>
+          <select id="ab-meio">
+            <option>Pix</option>
+            <option>Dinheiro</option>
+            <option>Nubank</option>
+            <option>Itaú</option>
+          </select>
+        </div>
+        <div><label>Valor (R$)</label><input type="number" step="0.01" id="ab-valor" required /></div>
+      </div>
+      <div class="row-actions">
+        <button class="btn" type="submit">Confirmar abatimento</button>
+        <button class="btn secondary" type="button" onclick="closeAbater()">Cancelar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <nav class="tabs">
+    <button class="active" data-tab="lancamentos" onclick="switchTab('lancamentos', this)">Lançar</button>
+    <button data-tab="acerto" onclick="switchTab('acerto', this)">Acerto</button>
+    <button data-tab="pessoal" onclick="switchTab('pessoal', this)">Meus/Fixas</button>
+    <button data-tab="divisoes" onclick="switchTab('divisoes', this)">Divisões</button>
+  </nav>
+
+  <script>
+    const STORAGE_KEY = 'caderno_digital_v1';
+    const FAMILIA = ['Fabrício', 'Flávio', 'Fran', 'Lucas', 'Wetl', 'Quaresma', 'Eco II'];
+
+    const SEED_LANC = [
+      { id: 1, data: '2026-10-01', pessoa: 'Fabrício', meio: 'Nubank', tipo: 'Parcela', parcela: '1/10', valor: 117.02 },
+      { id: 2, data: '2026-10-07', pessoa: 'Fabrício', meio: 'Itaú', tipo: 'Parcela', parcela: '7/10', valor: 315.69 },
+      { id: 3, data: '2026-05-03', pessoa: 'Flávio', meio: 'Nubank', tipo: 'Parcela', parcela: '3/5', valor: 231.92 },
+      { id: 4, data: '2026-12-01', pessoa: 'Flávio', meio: 'Nubank', tipo: 'Compra', parcela: '', valor: 1285.58 },
+      { id: 5, data: '2026-05-02', pessoa: 'Fran', meio: 'Itaú', tipo: 'Parcela', parcela: '2/5', valor: 100.00 },
+      { id: 6, data: '2026-10-07', pessoa: 'Lucas', meio: 'Itaú', tipo: 'Parcela', parcela: '7/10', valor: 150.00 },
+      { id: 7, data: '2026-10-06', pessoa: 'Wetl', meio: 'Itaú', tipo: 'Parcela', parcela: '6/10', valor: 390.00 },
+      { id: 8, data: '2026-12-01', pessoa: 'Quaresma', meio: 'Nubank', tipo: 'Compra', parcela: '', valor: 300.00 },
+      { id: 9, data: '2026-12-01', pessoa: 'Eco II', meio: 'Nubank', tipo: 'Compra', parcela: '', valor: 1754.86 },
+      { id: 10, data: '2026-12-01', pessoa: 'Eco II', meio: 'Nubank', tipo: 'Compra', parcela: '', valor: 40.23 },
+      { id: 11, data: '2026-12-01', pessoa: 'Eco II', meio: 'Nubank', tipo: 'Compra', parcela: '', valor: 1600.00 },
+      { id: 12, data: '2026-12-01', pessoa: 'Eco II', meio: 'Itaú', tipo: 'Compra', parcela: '', valor: 1902.32 }
+    ];
+
+    const SEED_PESSOAL = [
+      ['Nubank', '1/2', 97.00], ['Nubank', '1/2', 104.00], ['Nubank', 'Avulso', 74.90],
+      ['Nubank', '4/10', 239.90], ['Nubank', '2/2', 39.90], ['Nubank', '2/2', 94.95],
+      ['Nubank', '5/10', 83.90], ['Nubank', '9/12', 13.90], ['Nubank', '2/2', 39.90],
+      ['Nubank', '2/2', 99.50], ['Nubank', '10/12', 36.69], ['Nubank', '5/10', 7.20],
+      ['Nubank', '2/3', 75.90], ['Nubank', '2/2', 97.53], ['Nubank', 'Fix.', 249.00],
+      ['Itaú', '2/10', 518.72], ['Itaú', '2/10', 95.00], ['Itaú', '2/3', 301.24], ['Itaú', '5/8', 193.12],
+      ['Fixas', 'Luz', 220.00], ['Fixas', 'Internet', 99.90], ['Fixas', 'Soc.', 110.00], ['Fixas', 'GPS', 50.00]
+    ];
+
+    const SEED_DIVISOES = [
+      { desc: 'Ponunu 1', total: 1700, partes: 2, anotado: 775 },
+      { desc: 'Ponunu 2 (NU)', total: 1000, partes: 4, anotado: 350 }
+    ];
+
+    let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || {
+      lancamentos: SEED_LANC,
+      pessoal: SEED_PESSOAL,
+      divisoes: SEED_DIVISOES
+    };
+    let abaterPessoaAtual = null;
+
+    const fmt = v => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+    function calcFatura(dataStr, meio) {
+      const [y, m, d] = dataStr.split('-').map(Number);
+      if (meio === 'Nubank') {
+        const addM = d >= 4 ? 1 : 0;
+        return new Date(y, m - 1 + addM, 10).toISOString().slice(0, 10);
+      }
+      if (meio === 'Itaú') {
+        const addM = d >= 10 ? 1 : 0;
+        return new Date(y, m - 1 + addM, 17).toISOString().slice(0, 10);
+      }
+      return dataStr;
+    }
+
+    function save() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      render();
+    }
+
+    function addLancamento(e) {
+      e.preventDefault();
+      state.lancamentos.unshift({
+        id: Date.now(),
+        data: document.getElementById('f-data').value,
+        pessoa: document.getElementById('f-pessoa').value,
+        meio: document.getElementById('f-meio').value,
+        tipo: document.getElementById('f-tipo').value,
+        parcela: document.getElementById('f-parcela').value.trim(),
+        valor: parseFloat(document.getElementById('f-valor').value)
+      });
+      e.target.reset();
+      document.getElementById('f-data').value = new Date().toISOString().slice(0, 10);
+      save();
+    }
+
+    function removeLanc(id) {
+      state.lancamentos = state.lancamentos.filter(x => x.id !== id);
+      save();
+    }
+
+    function openAbater(pessoa, saldoAtual) {
+      abaterPessoaAtual = pessoa;
+      document.getElementById('ab-pessoa').textContent = pessoa;
+      document.getElementById('ab-data').value = new Date().toISOString().slice(0, 10);
+      document.getElementById('ab-tipo').value = 'Pagamento';
+      document.getElementById('ab-meio').value = 'Pix';
+      document.getElementById('ab-valor').value = saldoAtual > 0 ? saldoAtual.toFixed(2) : '';
+      document.getElementById('dlg-abater').showModal();
+    }
+
+    function closeAbater() {
+      document.getElementById('dlg-abater').close();
+    }
+
+    function confirmAbater(e) {
+      e.preventDefault();
+      const valor = parseFloat(document.getElementById('ab-valor').value);
+      if (!abaterPessoaAtual || isNaN(valor) || valor <= 0) return;
+      state.lancamentos.unshift({
+        id: Date.now(),
+        data: document.getElementById('ab-data').value,
+        pessoa: abaterPessoaAtual,
+        meio: document.getElementById('ab-meio').value,
+        tipo: document.getElementById('ab-tipo').value,
+        parcela: 'Abatimento',
+        valor
+      });
+      closeAbater();
+      save();
+    }
+
+    function switchTab(name, btn) {
+      document.querySelectorAll('main > section').forEach(s => s.classList.add('hidden'));
+      document.getElementById('tab-' + name).classList.remove('hidden');
+      document.querySelectorAll('.tabs button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
+    function render() {
+      const faturas = [...new Set(state.lancamentos.map(x => calcFatura(x.data, x.meio)))].sort();
+      const sel = document.getElementById('filtro-fatura');
+      const curFilter = sel.value || 'ALL';
+      sel.innerHTML = '<option value="ALL">Todas as faturas</option>' +
+        faturas.map(f => `<option value="${f}">${f}</option>`).join('');
+      sel.value = faturas.includes(curFilter) ? curFilter : 'ALL';
+
+      document.getElementById('tbl-lanc').innerHTML = state.lancamentos.map(x => {
+        const fat = calcFatura(x.data, x.meio);
+        return `<tr>
+          <td>${x.data}</td><td>${fat}</td><td>${x.pessoa}</td><td>${x.meio}</td>
+          <td>${x.tipo} ${x.parcela ? '(' + x.parcela + ')' : ''}</td>
+          <td class="right">${fmt(x.valor)}</td>
+          <td><button class="btn danger" onclick="removeLanc(${x.id})">×</button></td>
+        </tr>`;
+      }).join('');
+
+      const filtrados = state.lancamentos.filter(x =>
+        FAMILIA.includes(x.pessoa) && (sel.value === 'ALL' || calcFatura(x.data, x.meio) === sel.value)
+      );
+
+      let totalSaldoFamilia = 0;
+      const acertoRows = FAMILIA.map(nome => {
+        const itens = filtrados.filter(x => x.pessoa === nome);
+        const nubank = itens.filter(x => x.meio === 'Nubank' && !['Pagamento','Adiantamento'].includes(x.tipo)).reduce((a,b)=>a+b.valor,0);
+        const itau = itens.filter(x => x.meio === 'Itaú' && !['Pagamento','Adiantamento'].includes(x.tipo)).reduce((a,b)=>a+b.valor,0);
+        const pago = itens.filter(x => ['Pagamento','Adiantamento'].includes(x.tipo)).reduce((a,b)=>a+b.valor,0);
+        const saldo = nubank + itau - pago;
+        totalSaldoFamilia += saldo;
+        return `<tr>
+          <td>${nome}</td>
+          <td class="right">${fmt(nubank)}</td>
+          <td class="right">${fmt(itau)}</td>
+          <td class="right ok-txt">${fmt(pago)}</td>
+          <td class="right"><strong>${fmt(saldo)}</strong></td>
+          <td class="right"><button class="btn ok" onclick="openAbater('${nome}', ${saldo})">Abater</button></td>
+        </tr>`;
+      });
+      document.getElementById('tbl-acerto').innerHTML = acertoRows.join('');
+      document.getElementById('kpi-familia').textContent = fmt(totalSaldoFamilia);
+
+      const totalPessoal = state.pessoal.reduce((a,b)=>a+b[2],0);
+      document.getElementById('kpi-pessoal').textContent = fmt(totalPessoal);
+      document.getElementById('tbl-pessoal').innerHTML =
+        state.pessoal.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td class="right">${fmt(r[2])}</td></tr>`).join('') +
+        `<tr><td colspan="2"><strong>Total</strong></td><td class="right"><strong>${fmt(totalPessoal)}</strong></td></tr>`;
+
+      document.getElementById('tbl-divisoes').innerHTML = state.divisoes.map(d => {
+        const exato = d.total / d.partes;
+        const ok = Math.abs(d.anotado - exato) < 0.01;
+        return `<tr>
+          <td>${d.desc}</td><td class="right">${fmt(d.total)}</td><td class="right">${d.partes}</td>
+          <td class="right">${fmt(d.anotado)}</td><td class="right">${fmt(exato)}</td>
+          <td class="${ok ? 'ok-txt' : 'warn-txt'}">${ok ? 'OK' : 'Diferença'}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    function copyWhatsApp() {
+      const sel = document.getElementById('filtro-fatura').value;
+      const filtrados = state.lancamentos.filter(x =>
+        FAMILIA.includes(x.pessoa) && (sel === 'ALL' || calcFatura(x.data, x.meio) === sel)
+      );
+      const linhas = FAMILIA.map(nome => {
+        const itens = filtrados.filter(x => x.pessoa === nome);
+        const compras = itens.filter(x => !['Pagamento','Adiantamento'].includes(x.tipo)).reduce((a,b)=>a+b.valor,0);
+        const pago = itens.filter(x => ['Pagamento','Adiantamento'].includes(x.tipo)).reduce((a,b)=>a+b.valor,0);
+        const saldo = compras - pago;
+        return saldo > 0 ? `• ${nome}: ${fmt(saldo)}` : null;
+      }).filter(Boolean);
+      const msg = `Acerto (${sel === 'ALL' ? 'Geral' : 'Fatura ' + sel}):\n` + (linhas.join('\n') || 'Sem saldos abertos.');
+      navigator.clipboard?.writeText(msg);
+      alert('Resumo copiado para o WhatsApp.');
+    }
+
+    function exportBackup() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'caderno-digital-backup.json';
+      a.click();
+    }
+
+    function importBackup(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        state = JSON.parse(reader.result);
+        save();
+      };
+      reader.readAsText(file);
+    }
+
+    document.getElementById('f-data').value = new Date().toISOString().slice(0, 10);
+    render();
+  </script>
+</body>
+</html>
